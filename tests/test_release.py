@@ -30,6 +30,8 @@ def test_release_archive_is_safe_and_deterministic() -> None:
         names = set(release.namelist())
         assert "manifest.json" in names
         assert "config_flow.py" in names
+        assert "brand/icon.png" in names
+        assert "brand/logo.png" in names
         assert "translations/ru.json" in names
         assert all(
             not name.startswith("/") and ".." not in Path(name).parts for name in names

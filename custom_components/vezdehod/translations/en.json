@@ -7,6 +7,9 @@
         "description": "Enter the phone number registered in Vezdehod. The service will send an SMS to register Home Assistant as a separate device.",
         "data": {
           "phone": "Phone number"
+        },
+        "data_description": {
+          "phone": "Format: +7 999 123-45-67"
         }
       },
       "confirm": {
@@ -56,4 +59,3 @@
     }
   }
 }
-

@@ -17,6 +17,8 @@ REQUIRED_FILES = {
     "__init__.py",
     "api.py",
     "button.py",
+    "brand/icon.png",
+    "brand/logo.png",
     "camera.py",
     "config_flow.py",
     "coordinator.py",

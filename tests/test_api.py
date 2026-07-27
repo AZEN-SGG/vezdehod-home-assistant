@@ -112,12 +112,32 @@ async def test_get_barriers_uses_verified_contract() -> None:
 
 
 @pytest.mark.asyncio
-async def test_open_rejects_non_success_message() -> None:
+async def test_open_rejects_explicit_failure_message() -> None:
     session = FakeSession([FakeResponse({"message": "Access denied"})])
     client = VezdehodClient(session, "79990000000", "0123456789abcdef")
 
     with pytest.raises(VezdehodCommandError):
         await client.async_open_barrier(7)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("response", "expected"),
+    [
+        ("success", "success"),
+        ("command sent", "command sent"),
+        ("", "success"),
+        ({"message": "success"}, "success"),
+    ],
+)
+async def test_open_accepts_successful_http_response(
+    response: Any,
+    expected: str,
+) -> None:
+    session = FakeSession([FakeResponse(response)])
+    client = VezdehodClient(session, "79990000000", "0123456789abcdef")
+
+    assert await client.async_open_barrier(7) == expected
 
 
 @pytest.mark.asyncio

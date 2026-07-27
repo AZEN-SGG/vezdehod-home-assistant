@@ -112,11 +112,10 @@ class VezdehodClient:
             "POST",
             "open",
             params={**self._auth_params, "uid": str(uid)},
+            accept_text=True,
         )
         self._raise_if_rejected(data, authentication=False)
         message = _message(data)
-        if message and "success" not in message.casefold():
-            raise VezdehodCommandError(message)
         return message or "success"
 
     async def async_get_camera_image(self, url: str) -> bytes:

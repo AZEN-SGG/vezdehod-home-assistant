@@ -9,6 +9,11 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 
 from .api import (
     VezdehodAuthenticationError,
@@ -62,7 +67,14 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {vol.Required(CONF_PHONE): str},
+                {
+                    vol.Required(CONF_PHONE, default="+7"): TextSelector(
+                        TextSelectorConfig(
+                            type=TextSelectorType.TEL,
+                            autocomplete="tel",
+                        )
+                    )
+                },
             ),
             errors=errors,
         )
