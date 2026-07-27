@@ -1,0 +1,82 @@
+name: Integration verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  python:
+    runs-on: docker
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@v6
+
+      - name: Install pinned uv
+        run: |
+          curl --fail --location --retry 5 --retry-delay 2 \
+            --connect-timeout 15 --max-time 120 \
+            https://github.com/astral-sh/uv/releases/download/0.11.32/uv-x86_64-unknown-linux-gnu.tar.gz \
+            --output /tmp/uv.tar.gz
+          tar -xzf /tmp/uv.tar.gz -C /tmp
+          install -m 0755 /tmp/uv-x86_64-unknown-linux-gnu/uv /usr/local/bin/uv
+          uv --version
+
+      - name: Install test environment
+        run: uv sync --extra test --python 3.13
+
+      - name: Lint and format
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Test and compile
+        run: |
+          uv run pytest
+          uv run python -m compileall -q custom_components scripts tests
+
+      - name: Build and verify HACS archive
+        run: |
+          uv run python scripts/build_release.py
+          uv run python scripts/smoke_install.py --structure-only
+
+      - name: Reject tracked secrets
+        run: |
+          if git ls-files | grep -E '(^|/)(forgejo\.txt|\.env|.*\.(key|pem|p12|pfx|dpapi))$'; then
+            echo "A secret-like file is tracked by Git."
+            exit 1
+          fi
+
+      - name: Upload release candidate
+        uses: https://data.forgejo.org/actions/upload-artifact@v3
+        with:
+          name: vezdehod-home-assistant-${{ forge.sha }}
+          path: dist/release
+
+  hassfest:
+    runs-on: docker
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@v6
+
+      - name: Run official hassfest image
+        uses: docker://ghcr.io/home-assistant/hassfest:latest
+
+  home-assistant-smoke:
+    runs-on: docker
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@v6
+
+      - name: Build release archive
+        run: python3 scripts/build_release.py
+
+      - name: Install and import on supported Home Assistant
+        uses: docker://ghcr.io/home-assistant/home-assistant:2026.7.4
+        with:
+          entrypoint: python
+          args: scripts/smoke_install.py
+

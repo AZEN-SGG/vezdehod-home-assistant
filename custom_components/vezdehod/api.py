@@ -188,6 +188,7 @@ class VezdehodClient:
             "invalid",
             "not authorized",
             "not found",
+            "unauthorized",
         )
         if not any(marker in normalized for marker in rejection_markers):
             return

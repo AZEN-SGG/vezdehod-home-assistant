@@ -98,3 +98,14 @@ async def test_auth_failure_message_is_not_accepted() -> None:
 
     with pytest.raises(VezdehodAuthenticationError):
         await client.async_check_auth()
+
+
+@pytest.mark.asyncio
+async def test_unauthorized_facility_message_is_not_accepted() -> None:
+    session = FakeSession(
+        [FakeResponse({"total": 0, "list": [], "message": "Unauthorized"})]
+    )
+    client = VezdehodClient(session, "79990000000", "0123456789abcdef")
+
+    with pytest.raises(VezdehodAuthenticationError):
+        await client.async_get_barriers()

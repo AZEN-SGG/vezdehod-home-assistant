@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: docker
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@v6
+
+      - name: Verify tag and build release
+        run: |
+          python3 scripts/build_release.py
+          VERSION="$(python3 -c 'import json; print(json.load(open("custom_components/vezdehod/manifest.json"))["version"])')"
+          test "${FORGEJO_REF_NAME#v}" = "$VERSION"
+
+      - name: Smoke-test on supported Home Assistant
+        uses: docker://ghcr.io/home-assistant/home-assistant:2026.7.4
+        with:
+          entrypoint: python
+          args: scripts/smoke_install.py
+
+      - name: Publish Forgejo release
+        uses: https://data.forgejo.org/actions/forgejo-release@v2.13.4
+        with:
+          direction: upload
+          release-dir: dist/release
+          release-notes-file: dist/release/RELEASE_NOTES.md
+          token: ${{ forge.token }}
+          override: false
+
