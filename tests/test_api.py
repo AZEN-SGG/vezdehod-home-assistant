@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import pytest
@@ -24,8 +25,10 @@ class FakeResponse:
     async def __aexit__(self, exc_type, exc, traceback) -> None:
         return None
 
-    async def json(self, content_type=None):
-        return self.data
+    async def text(self) -> str:
+        if isinstance(self.data, str):
+            return self.data
+        return json.dumps(self.data)
 
     async def read(self) -> bytes:
         return b"image"
@@ -46,6 +49,32 @@ class FakeSession:
     def get(self, url: str, **kwargs):
         self.requests.append(("GET", url, kwargs))
         return self.responses.pop(0)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("method_name", "response", "expected"),
+    [
+        ("async_send_sms", "sms sent", "sms sent"),
+        ("async_confirm_sms", "valid sms", "valid sms"),
+        ("async_check_auth", "success", "success"),
+        ("async_check_auth", "", None),
+    ],
+)
+async def test_auth_methods_accept_real_plain_text_responses(
+    method_name: str,
+    response: str,
+    expected: str | None,
+) -> None:
+    session = FakeSession([FakeResponse(response)])
+    client = VezdehodClient(session, "79990000000", "0123456789abcdef")
+
+    method = getattr(client, method_name)
+    result = (
+        await method("0000") if method_name == "async_confirm_sms" else await method()
+    )
+
+    assert result == expected
 
 
 @pytest.mark.asyncio

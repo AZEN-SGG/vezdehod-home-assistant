@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlparse
@@ -47,37 +48,40 @@ class VezdehodClient:
 
     async def async_send_sms(self) -> str | None:
         """Ask the service to send an authorization SMS."""
-        data = await self._request_json(
+        data = await self._request_data(
             "POST",
             "auth",
             params=self._auth_params,
+            accept_text=True,
         )
         self._raise_if_rejected(data, authentication=True)
         return _message(data)
 
     async def async_confirm_sms(self, sms_code: str) -> str | None:
         """Register this integration device key with an SMS code."""
-        data = await self._request_json(
+        data = await self._request_data(
             "POST",
             "auth",
             params={**self._auth_params, "sms_code": sms_code},
+            accept_text=True,
         )
         self._raise_if_rejected(data, authentication=True)
         return _message(data)
 
     async def async_check_auth(self) -> str | None:
         """Check whether the phone/device-key pair is still authorized."""
-        data = await self._request_json(
+        data = await self._request_data(
             "POST",
             "check_auth",
             params=self._auth_params,
+            accept_text=True,
         )
         self._raise_if_rejected(data, authentication=True)
         return _message(data)
 
     async def async_get_barriers(self) -> list[Barrier]:
         """Return access-control points visible to the account."""
-        data = await self._request_json(
+        data = await self._request_data(
             "GET",
             "get_facility",
             params=self._auth_params,
@@ -104,7 +108,7 @@ class VezdehodClient:
 
     async def async_open_barrier(self, uid: int) -> str:
         """Send a momentary open command to one access-control point."""
-        data = await self._request_json(
+        data = await self._request_data(
             "POST",
             "open",
             params={**self._auth_params, "uid": str(uid)},
@@ -138,12 +142,13 @@ class VezdehodClient:
             "mobile_key": self.mobile_key,
         }
 
-    async def _request_json(
+    async def _request_data(
         self,
         method: str,
         endpoint: str,
         *,
         params: Mapping[str, str],
+        accept_text: bool = False,
     ) -> Any:
         try:
             async with self._session.request(
@@ -153,9 +158,13 @@ class VezdehodClient:
                 timeout=self._timeout,
             ) as response:
                 await self._raise_for_http_status(response)
+                body = await response.text()
                 try:
-                    return await response.json(content_type=None)
+                    return json.loads(body)
                 except (TypeError, ValueError) as err:
+                    text = body.strip()
+                    if accept_text:
+                        return text
                     raise VezdehodConnectionError(
                         "The service returned invalid JSON"
                     ) from err
@@ -198,6 +207,9 @@ class VezdehodClient:
 
 
 def _message(data: Any) -> str | None:
+    if isinstance(data, str):
+        message = data.strip()
+        return message or None
     if not isinstance(data, Mapping):
         return None
     value = data.get("message")
