@@ -1,0 +1,59 @@
+{
+  "title": "Vezdehod",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Vezdehod",
+        "description": "Enter the phone number registered in Vezdehod. The service will send an SMS to register Home Assistant as a separate device.",
+        "data": {
+          "phone": "Phone number"
+        }
+      },
+      "confirm": {
+        "title": "Confirm phone number",
+        "description": "Enter the code from the SMS. The code will not be stored.",
+        "data": {
+          "sms_code": "SMS code"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "description": "Enter the new code from the SMS.",
+        "data": {
+          "sms_code": "SMS code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to Vezdehod",
+      "invalid_auth": "The service rejected the phone number or code",
+      "invalid_phone": "Enter a valid phone number"
+    },
+    "abort": {
+      "already_configured": "This phone number is already configured",
+      "cannot_connect": "Unable to connect to Vezdehod",
+      "invalid_auth": "Unable to request reauthentication",
+      "missing_registration": "Registration was not started",
+      "reauth_successful": "Reauthentication was successful",
+      "unknown": "The integration entry was not found"
+    }
+  },
+  "entity": {
+    "button": {
+      "open": {
+        "name": "Open"
+      }
+    },
+    "camera": {
+      "gate": {
+        "name": "Camera"
+      }
+    }
+  },
+  "exceptions": {
+    "open_failed": {
+      "message": "Unable to open the access-control point"
+    }
+  }
+}
+

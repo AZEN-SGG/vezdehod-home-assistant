@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vezdehod-home-assistant"
+version = "0.1.0"
+description = "Unofficial Home Assistant integration for Vezdehod gates and cameras"
+readme = "README.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+authors = [{ name = "Vezdehod Home Assistant contributors" }]
+dependencies = []
+
+[project.optional-dependencies]
+test = [
+  "aiohttp>=3.11",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.25",
+  "ruff>=0.11"
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "E", "F", "I", "N", "PERF", "PIE", "PL", "RUF", "SIM", "UP"]
+ignore = ["PLR0913"]
+
+[tool.ruff.format]
+quote-style = "double"
