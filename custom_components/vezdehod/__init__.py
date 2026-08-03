@@ -10,7 +10,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import VezdehodClient
-from .const import CONF_MOBILE_KEY, CONF_PHONE
+from .const import (
+    CONF_MOBILE_KEY,
+    CONF_PHONE,
+    CONFIG_ENTRY_VERSION,
+    account_title,
+)
 from .coordinator import VezdehodCoordinator
 
 PLATFORMS = [Platform.BUTTON, Platform.CAMERA]
@@ -22,6 +27,23 @@ class VezdehodRuntimeData:
 
     client: VezdehodClient
     coordinator: VezdehodCoordinator
+
+
+async def async_migrate_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+) -> bool:
+    """Remove phone-number titles from entries created before version 2."""
+
+    if entry.version > CONFIG_ENTRY_VERSION:
+        return False
+    if entry.version < CONFIG_ENTRY_VERSION:
+        hass.config_entries.async_update_entry(
+            entry,
+            title=account_title(entry.data[CONF_MOBILE_KEY]),
+            version=CONFIG_ENTRY_VERSION,
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

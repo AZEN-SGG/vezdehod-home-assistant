@@ -20,18 +20,23 @@ from .api import (
     VezdehodClient,
     VezdehodConnectionError,
 )
-from .const import CONF_MOBILE_KEY, CONF_PHONE, DOMAIN
+from .const import (
+    CONF_MOBILE_KEY,
+    CONF_PHONE,
+    CONFIG_ENTRY_VERSION,
+    DOMAIN,
+    account_title,
+)
 
 CONF_SMS_CODE = "sms_code"
 MIN_PHONE_LENGTH = 10
 MAX_PHONE_LENGTH = 15
-RUSSIAN_PHONE_LENGTH = 11
 
 
 class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configure Vezdehod with the service's SMS registration flow."""
 
-    VERSION = 1
+    VERSION = CONFIG_ENTRY_VERSION
 
     def __init__(self) -> None:
         self._pending: dict[str, str] = {}
@@ -103,9 +108,8 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except VezdehodConnectionError:
                 errors["base"] = "cannot_connect"
             else:
-                phone = self._pending[CONF_PHONE]
                 return self.async_create_entry(
-                    title=_format_phone(phone),
+                    title=account_title(self._pending[CONF_MOBILE_KEY]),
                     data=self._pending,
                 )
 
@@ -161,6 +165,10 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 if entry is None:
                     return self.async_abort(reason="unknown")
+                self.hass.config_entries.async_update_entry(
+                    entry,
+                    title=account_title(self._pending[CONF_MOBILE_KEY]),
+                )
                 return self.async_update_reload_and_abort(
                     entry,
                     data_updates=self._pending,
@@ -184,9 +192,3 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 def _normalize_phone(value: Any) -> str:
     return "".join(character for character in str(value) if character.isdigit())
-
-
-def _format_phone(phone: str) -> str:
-    if len(phone) == RUSSIAN_PHONE_LENGTH and phone.startswith(("7", "8")):
-        return f"+7 {phone[1:4]} {phone[4:7]}-{phone[7:9]}-{phone[9:11]}"
-    return f"+{phone}"
