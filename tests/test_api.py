@@ -81,6 +81,7 @@ async def test_auth_methods_accept_real_plain_text_responses(
 async def test_get_barriers_uses_verified_contract() -> None:
     session = FakeSession(
         [
+            FakeResponse("success"),
             FakeResponse(
                 {
                     "total": 1,
@@ -94,7 +95,7 @@ async def test_get_barriers_uses_verified_contract() -> None:
                     ],
                     "message": "success",
                 }
-            )
+            ),
         ]
     )
     client = VezdehodClient(session, "79990000000", "0123456789abcdef")
@@ -102,13 +103,46 @@ async def test_get_barriers_uses_verified_contract() -> None:
     barriers = await client.async_get_barriers()
 
     assert [barrier.uid for barrier in barriers] == [7]
-    method, url, kwargs = session.requests[0]
+    check_method, check_url, check_kwargs = session.requests[0]
+    assert check_method == "POST"
+    assert check_url.endswith("/check_auth")
+    assert check_kwargs["params"] == {
+        "auth_phone": "79990000000",
+        "mobile_key": "0123456789abcdef",
+    }
+    method, url, kwargs = session.requests[1]
     assert method == "GET"
     assert url.endswith("/get_facility")
     assert kwargs["params"] == {
         "auth_phone": "79990000000",
         "mobile_key": "0123456789abcdef",
     }
+
+
+@pytest.mark.asyncio
+async def test_get_barriers_detects_expired_session_before_facility_request() -> None:
+    session = FakeSession([FakeResponse("Key Invalid")])
+    client = VezdehodClient(session, "79990000000", "0123456789abcdef")
+
+    with pytest.raises(VezdehodAuthenticationError):
+        await client.async_get_barriers()
+
+    assert len(session.requests) == 1
+    assert session.requests[0][1].endswith("/check_auth")
+
+
+@pytest.mark.asyncio
+async def test_get_barriers_detects_plain_text_facility_auth_error() -> None:
+    session = FakeSession(
+        [
+            FakeResponse("success"),
+            FakeResponse("Unauthorized"),
+        ]
+    )
+    client = VezdehodClient(session, "79990000000", "0123456789abcdef")
+
+    with pytest.raises(VezdehodAuthenticationError):
+        await client.async_get_barriers()
 
 
 @pytest.mark.asyncio
@@ -152,7 +186,10 @@ async def test_auth_failure_message_is_not_accepted() -> None:
 @pytest.mark.asyncio
 async def test_unauthorized_facility_message_is_not_accepted() -> None:
     session = FakeSession(
-        [FakeResponse({"total": 0, "list": [], "message": "Unauthorized"})]
+        [
+            FakeResponse("success"),
+            FakeResponse({"total": 0, "list": [], "message": "Unauthorized"}),
+        ]
     )
     client = VezdehodClient(session, "79990000000", "0123456789abcdef")
 

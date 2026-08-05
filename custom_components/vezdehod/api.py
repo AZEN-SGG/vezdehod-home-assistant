@@ -81,10 +81,14 @@ class VezdehodClient:
 
     async def async_get_barriers(self) -> list[Barrier]:
         """Return access-control points visible to the account."""
+        # The facility endpoint does not reliably signal an expired session.
+        # Verify the device key first so the coordinator can start HA reauth.
+        await self.async_check_auth()
         data = await self._request_data(
             "GET",
             "get_facility",
             params=self._auth_params,
+            accept_text=True,
         )
         self._raise_if_rejected(data, authentication=True)
         if not isinstance(data, Mapping):
@@ -193,9 +197,11 @@ class VezdehodClient:
             "denied",
             "error",
             "failed",
+            "forbidden",
             "invalid",
             "not authorized",
             "not found",
+            "expired",
             "unauthorized",
         )
         if not any(marker in normalized for marker in rejection_markers):

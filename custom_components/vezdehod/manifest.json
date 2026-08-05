@@ -9,5 +9,5 @@
   "issue_tracker": "https://git.azen-sgg.ru/Tesla/vezdehod-home-assistant/issues",
   "loggers": ["custom_components.vezdehod"],
   "requirements": [],
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

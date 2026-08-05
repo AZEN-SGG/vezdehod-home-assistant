@@ -101,7 +101,6 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
             try:
                 await client.async_confirm_sms(sms_code)
-                await client.async_check_auth()
                 await client.async_get_barriers()
             except VezdehodAuthenticationError:
                 errors["base"] = "invalid_auth"
@@ -160,11 +159,7 @@ class VezdehodConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except VezdehodConnectionError:
                 errors["base"] = "cannot_connect"
             else:
-                entry = self.hass.config_entries.async_get_entry(
-                    self.context["entry_id"]
-                )
-                if entry is None:
-                    return self.async_abort(reason="unknown")
+                entry = self._get_reauth_entry()
                 self.hass.config_entries.async_update_entry(
                     entry,
                     title=account_title(self._pending[CONF_MOBILE_KEY]),
